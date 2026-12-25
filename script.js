@@ -79,6 +79,7 @@
       const row = document.createElement("div");
       row.className = "track" + (t.id===currentId ? " current" : "");
       row.innerHTML = `<div class="art">♫</div><div class="track-info"><div class="track-title">${safe(t.title)}</div><div class="track-sub">${safe(t.artist || "Неизвестный исполнитель")}</div></div><div class="track-actions"><button class="icon-btn like" title="В избранное">${t.liked ? "♥" : "♡"}</button><button class="icon-btn add-pl" title="Добавить в плейлист">＋</button><button class="icon-btn remove" title="Удалить">···</button></div>`;
+      if (t.cover) setArtwork(row.querySelector(".art"), t.cover);
       row.addEventListener("click", e => { if (e.target.closest("button")) return; playTrack(t.id); });
       row.querySelector(".like").addEventListener("click", async () => { t.liked=!t.liked; await saveTrack(t); render(); });
       row.querySelector(".add-pl").addEventListener("click", () => {
@@ -99,11 +100,59 @@
       list.appendChild(row);
     });
   }
+  function setArtwork(element, cover) {
+    if (cover) {
+      element.style.backgroundImage = `url("${String(cover).replace(/["\\\\]/g, "")}")`;
+      element.textContent = "";
+    } else {
+      element.style.backgroundImage = "";
+      element.textContent = "♫";
+    }
+  }
+  function applyCoverTheme(cover) {
+    const fallback = () => {
+      document.documentElement.style.setProperty("--cover-a", "#51217f");
+      document.documentElement.style.setProperty("--cover-b", "#171020");
+      document.documentElement.style.setProperty("--cover-tint", "rgba(81,33,127,.20)");
+      document.documentElement.style.setProperty("--accent", "#8d55d8");
+    };
+    if (!cover) { fallback(); return; }
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 24;
+        const ctx = canvas.getContext("2d", {willReadFrequently:true});
+        ctx.drawImage(img, 0, 0, 24, 24);
+        const pixels = ctx.getImageData(0, 0, 24, 24).data;
+        let r=0,g=0,b=0,count=0;
+        for (let i=0;i<pixels.length;i+=4) {
+          if (pixels[i+3] < 100) continue;
+          const max=Math.max(pixels[i],pixels[i+1],pixels[i+2]);
+          const min=Math.min(pixels[i],pixels[i+1],pixels[i+2]);
+          if (max-min < 18 || max < 35) continue;
+          r+=pixels[i]; g+=pixels[i+1]; b+=pixels[i+2]; count++;
+        }
+        if (!count) return fallback();
+        r=Math.round(r/count); g=Math.round(g/count); b=Math.round(b/count);
+        const main=`rgb(${r}, ${g}, ${b})`;
+        const dark=`rgb(${Math.round(r*.24)}, ${Math.round(g*.24)}, ${Math.round(b*.24)})`;
+        document.documentElement.style.setProperty("--cover-a", main);
+        document.documentElement.style.setProperty("--cover-b", dark);
+        document.documentElement.style.setProperty("--cover-tint", `rgba(${r},${g},${b},.22)`);
+        document.documentElement.style.setProperty("--accent", main);
+      } catch { fallback(); }
+    };
+    img.onerror = fallback;
+    img.src = cover;
+  }
   function updatePlayer() {
     const t=current();
     $("nowTitle").textContent=t ? t.title : "Выбери трек";
     $("nowArtist").textContent=t ? (t.artist || "Неизвестный исполнитель") : "Aurix Player";
-    $("nowArt").textContent="♫";
+    setArtwork($("nowArt"), t && t.cover);
+    applyCoverTheme(t && t.cover); 
     $("play").textContent=audio.paused ? "▶" : "Ⅱ";
     $("shuffle").style.color=shuffle ? "#c4b5fd" : "";
     $("repeat").style.color=repeat ? "#c4b5fd" : "";
@@ -131,6 +180,21 @@
     playTrack(pool[index].id);
   }
 
+  $("playMyPlaylist").onclick=()=>{
+    if (!tracks.length) {
+      alert("Сначала добавь музыку в свою медиатеку.");
+      return;
+    }
+    if (currentId && !audio.paused) {
+      audio.pause();
+      return;
+    }
+    if (currentId && audio.paused) {
+      audio.play().catch(()=>alert("Не удалось продолжить воспроизведение."));
+      return;
+    }
+    playTrack(tracks[0].id);
+  };
   $("addFiles").onclick=()=>$("fileInput").click();
   $("fileInput").onchange=async e=>{
     for (const file of e.target.files) {
@@ -146,8 +210,13 @@
     if (!title || !url) return alert("Укажи название и прямую ссылку на аудиофайл.");
     try { const parsed=new URL(url); if (!["http:","https:"].includes(parsed.protocol)) throw new Error(); }
     catch { return alert("Ссылка должна начинаться с https:// или http://"); }
-    await saveTrack({id:uid(),title,artist:$("urlArtist").value.trim()||"По ссылке",url,liked:false,addedAt:Date.now()});
-    $("urlTitle").value=""; $("urlArtist").value=""; $("audioUrl").value="";
+    const cover = $("coverUrl").value.trim();
+    if (cover) {
+      try { const parsedCover = new URL(cover); if (!["http:","https:"].includes(parsedCover.protocol)) throw new Error(); }
+      catch { return alert("Ссылка на обложку должна начинаться с https:// или http://"); }
+    }
+    await saveTrack({id:uid(),title,artist:$("urlArtist").value.trim()||"По ссылке",url,cover:cover||"",liked:false,addedAt:Date.now()});
+    $("urlTitle").value=""; $("urlArtist").value=""; $("audioUrl").value=""; $("coverUrl").value="";
     $("urlModal").classList.remove("open"); await refresh();
   };
   $("search").addEventListener("input",render);

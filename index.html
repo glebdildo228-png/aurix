@@ -29,6 +29,12 @@
         <div class="eyebrow">Aurix collection</div>
         <h2>Твоя музыка. Твои правила.</h2>
         <p>Добавляй аудиофайлы или прямые ссылки и собирай собственную медиатеку.</p>
+        <div class="hero-play-wrap">
+          <button class="hero-play" id="playMyPlaylist" type="button">
+            <span class="hero-play-icon">▶</span>
+            <span><strong>Мой плейлист</strong><small>Воспроизвести всю музыку</small></span>
+          </button>
+        </div>
         <div class="actions">
           <button class="btn" id="addFiles">＋ Добавить музыку</button>
           <button class="btn secondary" id="addUrl">↗ Добавить ссылку</button>
@@ -67,6 +73,8 @@
       <input class="field" id="urlArtist" placeholder="Имя исполнителя">
       <label class="small muted" for="audioUrl">Прямая ссылка на аудиофайл</label>
       <input class="field" id="audioUrl" type="url" placeholder="https://example.com/audio.mp3">
+      <label class="small muted" for="coverUrl">Ссылка на обложку (необязательно)</label>
+      <input class="field" id="coverUrl" type="url" placeholder="https://example.com/cover.jpg">
       <div class="sheet-actions"><button class="btn secondary" id="cancelUrl">Отмена</button><button class="btn" id="saveUrl">Добавить</button></div>
     </div>
   </div>
