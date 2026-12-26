@@ -6,6 +6,9 @@
   const DB_NAME = "aurix_music_db", STORE = "tracks";
   const JAMENDO_CLIENT_ID = "ec2048db";
   const JAMENDO_API = "https://api.jamendo.com/v3.0/tracks/";
+  const AUDIUS_API = "https://api.audius.co/v1";
+  const AUDIUS_KEY_STORAGE = "aurix_audius_api_key_v1";
+  let audiusApiKey = localStorage.getItem(AUDIUS_KEY_STORAGE) || "";
   let db, tracks = [], remoteTracks = [], listenedTracks = [], currentId = null, currentObjectUrl = null;
   let activeTab = "all", shuffle = false, repeat = false, activePlaylist = null;
   let searchTimer = null, searchRequest = 0, remoteStatus = "idle";
@@ -84,7 +87,7 @@
   function renderTrackRow(t, isOnline=false, isHistory=false) {
     const row = document.createElement("div");
     row.className = "track" + (t.id===currentId ? " current" : "");
-    const sourceLabel=isOnline ? "Jamendo · онлайн-каталог" : (t.source==="jamendo" ? "Jamendo" : (t.artist || "Локальный файл"));
+    const sourceLabel=isOnline ? ((t.source==="audius"?"Audius":"Jamendo")+" · онлайн-каталог") : (t.source==="jamendo" ? "Jamendo" : (t.source==="audius"?"Audius":(t.artist || "Локальный файл")));
     row.innerHTML = `<div class="art">♫</div><div class="track-info"><div class="track-title">${safe(t.title)}</div><div class="track-sub">${safe(sourceLabel)}</div></div><div class="track-actions"><button class="icon-btn like" title="В избранное">${t.liked ? "♥" : "♡"}</button><button class="icon-btn add-pl" title="Добавить в плейлист">＋</button>${isOnline ? '<button class="icon-btn save-online" title="Добавить в мою музыку">＋</button>' : (isHistory ? '<button class="icon-btn remove-history" title="Убрать из послушанного">×</button>' : '<button class="icon-btn remove" title="Удалить из моей музыки">···</button>')}</div>`;
     if (t.cover) setArtwork(row.querySelector(".art"), t.cover);
     row.addEventListener("click", e => { if (e.target.closest("button")) return; playTrack(t.id); });
@@ -136,11 +139,11 @@
     }
     if(local.length){addSectionTitle("ТВОЯ МЕДИАТЕКА");local.forEach(t=>renderTrackRow(t,false));}
     if(q.length>=2 || activeView==="new" || (activeView==="for-you" && remoteTracks.length)){
-      addSectionTitle(activeView==="new"?"НОВЫЕ РЕЛИЗЫ":"ОНЛАЙН-КАТАЛОГ JAMENDO");
-      if(remoteStatus==="loading"){list.insertAdjacentHTML("beforeend",'<div class="empty">Ищем музыку…</div>');}
-      else if(remoteStatus==="error"){list.insertAdjacentHTML("beforeend",'<div class="empty">Каталог временно недоступен. Попробуй ещё раз.</div>');}
-      else if(remoteStatus==="done"&&!remoteTracks.length){list.insertAdjacentHTML("beforeend",'<div class="empty">Совпадений не найдено.</div>');}
-      else remoteTracks.forEach(t=>renderTrackRow(t,true));
+      addSectionTitle(activeView==="new"?"НОВЫЕ РЕЛИЗЫ":"ОНЛАЙН-КАТАЛОГИ · JAMENDO + AUDIUS");
+      if(remoteStatus==="loading"){list.insertAdjacentHTML("beforeend",'<div class="empty">Ищем музыку в подключённых каталогах…</div>');}
+      else if(remoteStatus==="error"){list.insertAdjacentHTML("beforeend",'<div class="empty">Музыкальные каталоги временно недоступны. Попробуй ещё раз.</div>');}
+      else if(remoteStatus==="done"&&!remoteTracks.length){list.insertAdjacentHTML("beforeend",'<div class="empty">Совпадений не найдено. Для Audius можно добавить бесплатный API Key в «Источники музыки».</div>');}
+      else {const jamendo=remoteTracks.filter(t=>t.source==="jamendo"),audius=remoteTracks.filter(t=>t.source==="audius");if(jamendo.length){addSectionTitle("JAMENDO");jamendo.forEach(t=>renderTrackRow(t,true));}if(audius.length){addSectionTitle("AUDIUS");audius.forEach(t=>renderTrackRow(t,true));}}
     } else if(!local.length){
       list.innerHTML='<div class="empty">Здесь появятся музыкальные открытия. Запусти «Мою волну» или воспользуйся поиском.</div>';
     }
@@ -171,24 +174,30 @@
     $("shuffle").style.color=shuffle?"#c4b5fd":""; $("repeat").style.color=repeat?"#c4b5fd":""; render();
   }
   async function playTrack(id) {
-    let t=tracks.find(x=>x.id===id) || remoteTracks.find(x=>x.id===id); if(!t)return;
+    let t=tracks.find(x=>x.id===id) || remoteTracks.find(x=>x.id===id) || listenedTracks.find(x=>x.id===id); if(!t)return;
     rememberPlayed(t);
     if (currentObjectUrl) { URL.revokeObjectURL(currentObjectUrl); currentObjectUrl=null; }
     initAudioGraph();if(audioContext&&audioContext.state==="suspended")await audioContext.resume();
-    currentId=id; if(t.blob){currentObjectUrl=URL.createObjectURL(t.blob);audio.src=currentObjectUrl;} else audio.src=t.url;
+    currentId=id;
+    if(t.blob){currentObjectUrl=URL.createObjectURL(t.blob);audio.src=currentObjectUrl;}
+    else if(t.source==="audius"){
+      try{audio.src=await resolveAudiusStream(t);}catch(err){console.warn("Audius stream failed",err);currentId=null;updatePlayer();alert("Audius не смог открыть этот поток. Проверь подключение или попробуй другой трек.");return;}
+    } else audio.src=t.url;
     updatePlayer(); try { await audio.play(); } catch(err) { alert("Не удалось воспроизвести этот трек. Возможно, поток временно недоступен."); } updatePlayer();
   }
   async function refresh() { tracks=await allTracks(); render(); updatePlayer(); }
+  function mapJamendoTrack(x){return {id:"jamendo:"+x.id,source:"jamendo",jamendoId:String(x.id),title:x.name||"Без названия",artist:x.artist_name||"Неизвестный исполнитель",url:x.audio,cover:x.image||x.album_image||"",liked:tracks.some(t=>t.id==="jamendo:"+x.id&&t.liked),license:x.license_ccurl||"",addedAt:Date.now()};}
+  function mapAudiusTrack(x){const id=String(x.id);const artwork=x.artwork||{};return {id:"audius:"+id,source:"audius",audiusId:id,title:x.title||"Без названия",artist:x.user?.name||x.user?.handle||"Неизвестный исполнитель",url:"",cover:artwork["480x480"]||artwork["150x150"]||artwork["1000x1000"]||"",duration:Number(x.duration)||0,liked:tracks.some(t=>t.id==="audius:"+id&&t.liked),addedAt:Date.now()};}
+  async function audiusRequest(path){if(!audiusApiKey)throw new Error("Audius API Key не подключён");const response=await fetch(AUDIUS_API+path,{headers:{"x-api-key":audiusApiKey}});if(!response.ok)throw new Error("Audius HTTP "+response.status);const payload=await response.json();if(payload?.data===undefined)throw new Error("Некорректный ответ Audius");return payload.data;}
+  async function resolveAudiusStream(track){const response=await fetch(AUDIUS_API+"/tracks/"+encodeURIComponent(track.audiusId)+"/stream?app_name=Aurix",{headers:{"x-api-key":audiusApiKey},redirect:"follow"});if(!response.ok)throw new Error("Audius stream HTTP "+response.status);return response.url;}
   async function searchJamendo(query) {
-    const requestId=++searchRequest; remoteTracks=[]; remoteStatus="loading"; render();
+    const requestId=++searchRequest;remoteTracks=[];remoteStatus="loading";render();
     const params=new URLSearchParams({client_id:JAMENDO_CLIENT_ID,format:"json",limit:"20",search:query,audioformat:"mp32",imagesize:"200",type:"single albumtrack",include:"licenses"});
-    try {
-      const response=await fetch(JAMENDO_API+"?"+params.toString()); if(!response.ok) throw new Error("HTTP "+response.status);
-      const data=await response.json(); if(requestId!==searchRequest)return;
-      if(data.headers && data.headers.status!=="success") throw new Error(data.headers.error_message||"Jamendo API error");
-      remoteTracks=(data.results||[]).filter(x=>x.audio).map(x=>({id:"jamendo:"+x.id,source:"jamendo",jamendoId:String(x.id),title:x.name||"Без названия",artist:x.artist_name||"Неизвестный исполнитель",url:x.audio,cover:x.image||x.album_image||"",liked:tracks.some(t=>t.id==="jamendo:"+x.id&&t.liked),license:x.license_ccurl||"",addedAt:Date.now()}));
-      remoteStatus="done"; render();
-    } catch(err) { if(requestId!==searchRequest)return; console.warn("Jamendo search failed",err); remoteStatus="error"; remoteTracks=[]; render(); }
+    const jobs=[fetch(JAMENDO_API+"?"+params.toString()).then(async r=>{if(!r.ok)throw Error("Jamendo HTTP "+r.status);const d=await r.json();if(d.headers&&d.headers.status!=="success")throw Error(d.headers.error_message||"Jamendo API error");return (d.results||[]).filter(x=>x.audio).map(mapJamendoTrack);})];
+    if(audiusApiKey)jobs.push(audiusRequest("/tracks/search?"+new URLSearchParams({query,limit:"20"})).then(items=>(items||[]).map(mapAudiusTrack)));
+    const results=await Promise.allSettled(jobs);if(requestId!==searchRequest)return;
+    const success=results.filter(r=>r.status==="fulfilled");remoteTracks=success.flatMap(r=>r.value);remoteStatus=success.length?"done":"error";render();
+    if(results.some(r=>r.status==="rejected"))console.warn("One or more music sources failed",results.filter(r=>r.status==="rejected").map(r=>r.reason));
   }
   function scheduleSearch() {
     clearTimeout(searchTimer); const query=$("search").value.trim(); remoteTracks=[]; remoteStatus="idle";
@@ -233,14 +242,16 @@
     const genres=wavePrefs.genres.length?wavePrefs.genres:["pop","electronic"];
     const tag=genres[Math.floor(Math.random()*genres.length)];
     const params=new URLSearchParams({client_id:JAMENDO_CLIENT_ID,format:"json",limit:"25",order:"popularity_total",tags:tag,audioformat:"mp32",imagesize:"500",include:"licenses"});
-    try{const r=await fetch(JAMENDO_API+"?"+params);if(!r.ok)throw Error("HTTP "+r.status);const d=await r.json();remoteTracks=(d.results||[]).filter(x=>x.audio).map(x=>({id:"jamendo:"+x.id,source:"jamendo",jamendoId:String(x.id),title:x.name||"Без названия",artist:x.artist_name||"Неизвестный исполнитель",url:x.audio,cover:x.image||x.album_image||"",liked:tracks.some(t=>t.id==="jamendo:"+x.id&&t.liked),license:x.license_ccurl||"",addedAt:Date.now()}));remoteStatus="done";activeView="for-you";document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view==="for-you"));render();if(remoteTracks.length){playTrack(remoteTracks[0].id);}}
-    catch(e){console.warn("Wave error",e);remoteStatus="error";render();}
+    const jobs=[fetch(JAMENDO_API+"?"+params).then(async r=>{if(!r.ok)throw Error("Jamendo HTTP "+r.status);const d=await r.json();return (d.results||[]).filter(x=>x.audio).map(mapJamendoTrack);})];
+    if(audiusApiKey)jobs.push(audiusRequest("/tracks/trending?"+new URLSearchParams({time:"week",limit:"25"})).then(items=>(items||[]).map(mapAudiusTrack)));
+    const results=await Promise.allSettled(jobs);remoteTracks=results.filter(r=>r.status==="fulfilled").flatMap(r=>r.value);remoteStatus=remoteTracks.length?"done":"error";activeView="for-you";document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view==="for-you"));render();if(remoteTracks.length){playTrack(remoteTracks[0].id);}
   }
   async function loadNew(){
     activeView="new";remoteStatus="loading";remoteTracks=[];render();
     const params=new URLSearchParams({client_id:JAMENDO_CLIENT_ID,format:"json",limit:"25",order:"releasedate_desc",audioformat:"mp32",imagesize:"500",include:"licenses"});
-    try{const r=await fetch(JAMENDO_API+"?"+params);if(!r.ok)throw Error("HTTP "+r.status);const d=await r.json();remoteTracks=(d.results||[]).filter(x=>x.audio).map(x=>({id:"jamendo:"+x.id,source:"jamendo",jamendoId:String(x.id),title:x.name||"Без названия",artist:x.artist_name||"Неизвестный исполнитель",url:x.audio,cover:x.image||x.album_image||"",liked:tracks.some(t=>t.id==="jamendo:"+x.id&&t.liked),license:x.license_ccurl||"",addedAt:Date.now()}));remoteStatus="done";render();}
-    catch(e){remoteStatus="error";render();}
+    const jobs=[fetch(JAMENDO_API+"?"+params).then(async r=>{if(!r.ok)throw Error("Jamendo HTTP "+r.status);const d=await r.json();return (d.results||[]).filter(x=>x.audio).map(mapJamendoTrack);})];
+    if(audiusApiKey)jobs.push(audiusRequest("/tracks/latest?limit=25").then(items=>(items||[]).map(mapAudiusTrack)));
+    const results=await Promise.allSettled(jobs);remoteTracks=results.filter(r=>r.status==="fulfilled").flatMap(r=>r.value);remoteStatus=remoteTracks.length?"done":"error";render();
   }
   $("startWave").onclick=loadWave;$("refreshWave").onclick=loadWave;
   document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{activeView=b.dataset.view;activeTab=activeView==="library"?"all":"all";activePlaylist=null;document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll("[data-nav]").forEach(x=>x.classList.toggle("active",x.dataset.nav===activeView));if(activeView==="new")loadNew();else render();});
@@ -260,6 +271,14 @@
   document.querySelectorAll(".eq-preset").forEach(b=>b.addEventListener("click",()=>{audioSettings.bands=[...EQ_PRESETS[b.dataset.preset]];audioSettings.enabled=true;initAudioGraph();applyEqualizer();syncEqualizerUI();saveAudioSettings();}));
   $("eqReset").onclick=()=>{audioSettings.bands=[0,0,0,0,0];audioSettings.enabled=true;initAudioGraph();applyEqualizer();syncEqualizerUI();saveAudioSettings();};
   $("closeEqualizer").onclick=$("closeEqDone").onclick=()=>$("equalizerModal").classList.remove("open");$("equalizerModal").addEventListener("click",e=>{if(e.target===$("equalizerModal"))$("equalizerModal").classList.remove("open");});document.querySelectorAll('[data-nav="equalizer"]').forEach(b=>b.addEventListener("click",openEqualizer));
+  // Audius API connection settings
+  function syncSourceSettings(){$("audiusApiKey").value=audiusApiKey;$("audiusConnectionStatus").textContent=audiusApiKey?"API Key сохранён на этом устройстве":"Не подключён · нужен бесплатный API Key";$("audiusConnectionStatus").classList.toggle("connected",!!audiusApiKey);}
+  function openSources(){$("sourcesModal").classList.add("open");syncSourceSettings();}
+  $("navSources").onclick=openSources;$("sourcesButtonTop").onclick=openSources;$("closeSources").onclick=()=>$("sourcesModal").classList.remove("open");
+  $("sourcesModal").addEventListener("click",e=>{if(e.target===$("sourcesModal"))$("sourcesModal").classList.remove("open");});
+  $("saveAudiusKey").onclick=()=>{const key=$("audiusApiKey").value.trim();if(!key){alert("Вставь Audius API Key. Bearer Token и API Secret не подходят.");return;}audiusApiKey=key;localStorage.setItem(AUDIUS_KEY_STORAGE,key);syncSourceSettings();$("sourcesModal").classList.remove("open");if($("search").value.trim().length>=2)scheduleSearch();else alert("Audius подключён. Теперь поиск будет обращаться к Jamendo и Audius.");};
+  $("clearAudiusKey").onclick=()=>{audiusApiKey="";localStorage.removeItem(AUDIUS_KEY_STORAGE);syncSourceSettings();};
+  syncSourceSettings();
   async function loadLyrics(){
     const t=current();if(!t)return;
     $("lyricsScreen").classList.add("open");$("lyricsTrack").textContent=t.title;$("lyricsArtist").textContent=t.artist||"AURIX LYRICS";$("lyricsText").textContent="Ищем текст песни…";

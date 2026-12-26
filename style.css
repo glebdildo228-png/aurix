@@ -8,3 +8,18 @@
 
 /* Volume and equalizer */
 .volume-control{display:flex;align-items:center;gap:7px;margin-left:8px;padding-left:10px;border-left:1px solid var(--line);color:#aaa0bf;font-size:12px}.volume-control input,.full-volume input{width:88px;accent-color:#9878d1;cursor:pointer}.full-volume{width:min(100%,440px);margin:24px auto 0;display:flex;align-items:center;gap:14px;color:#777487;font-size:8px;letter-spacing:1.6px}.full-volume input{flex:1;accent-color:#9878d1}.eq-sheet{width:min(650px,100%)}.eq-toolbar{display:flex;flex-wrap:wrap;gap:7px;margin:18px 0}.eq-preset{border:1px solid #302d40;background:#0b0b12;color:#aaa5b7;border-radius:9px;padding:9px 13px;font-size:10px}.eq-preset.active{border-color:#715b9c;color:#eee6ff;background:linear-gradient(120deg,#1b2b49,#34203f)}.eq-enable{display:flex;align-items:center;gap:9px;margin:14px 0 20px;color:#d5cce6!important;font-size:11px!important}.eq-enable input{accent-color:#9878d1;width:16px;height:16px}.eq-bands{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;padding:22px 12px 12px;border:1px solid #292638;border-radius:14px;background:#090910}.eq-band{display:flex;flex-direction:column;align-items:center;gap:16px;font-size:10px;color:#aaa4b7}.eq-band input{width:100%;accent-color:#9878d1;cursor:pointer}.eq-band b{font-size:9px;color:#d8c8f5;font-weight:650}.eq-scale{display:flex;justify-content:space-between;color:#666274;font-size:8px;margin:8px 3px 0}@media(max-width:640px){.volume-control{gap:4px;margin-left:2px;padding-left:6px}.volume-control input{width:54px}.now{gap:7px}.volume-control{font-size:10px}.bottom-nav{gap:0}.nav-item{min-width:0;flex:1;font-size:7px}.eq-bands{gap:7px;padding:17px 7px 10px}.eq-band{font-size:8px;gap:13px}}
+
+/* Music source connections */
+.sources-sheet{width:min(620px,100%)}
+.source-connect-card{padding:14px 15px;margin:12px 0;border:1px solid #292638;border-radius:13px;background:linear-gradient(120deg,rgba(23,34,58,.65),rgba(35,21,48,.55))}
+.source-connect-card b{font-size:13px;color:#eee8fa}
+.source-connect-card p{margin:5px 0 8px;line-height:1.5}
+.connection-status{display:inline-flex;align-items:center;gap:6px;color:#d4b8ff;font-size:9px;letter-spacing:1px;text-transform:uppercase}
+.connection-status.connected{color:#9ed8b2}
+.connection-status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.source-help{font-size:10px;line-height:1.55;margin-top:8px}
+.source-divider{height:1px;background:#282536;margin:18px 0}
+
+/* Quick access to music-source settings on mobile and desktop */
+#sourcesButtonTop{margin-left:8px;min-width:38px;display:inline-flex;align-items:center;justify-content:center}
+.topbar{gap:10px}
