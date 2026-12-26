@@ -6,10 +6,29 @@
   const DB_NAME = "aurix_music_db", STORE = "tracks";
   const JAMENDO_CLIENT_ID = "ec2048db";
   const JAMENDO_API = "https://api.jamendo.com/v3.0/tracks/";
-  let db, tracks = [], remoteTracks = [], currentId = null, currentObjectUrl = null;
+  let db, tracks = [], remoteTracks = [], listenedTracks = [], currentId = null, currentObjectUrl = null;
   let activeTab = "all", shuffle = false, repeat = false, activePlaylist = null;
   let searchTimer = null, searchRequest = 0, remoteStatus = "idle";
   const PLAYLIST_KEY = "aurix_playlists_v1";
+  const HISTORY_KEY = "aurix_listened_v1";
+  const AUDIO_SETTINGS_KEY = "aurix_audio_settings_v1";
+  let audioContext=null, mediaSource=null, eqFilters=[], outputGain=null;
+  let audioSettings={volume:0.8,enabled:true,bands:[0,0,0,0,0]};
+  try{audioSettings={...audioSettings,...JSON.parse(localStorage.getItem(AUDIO_SETTINGS_KEY)||"{}")};}catch{}
+  const EQ_FREQUENCIES=[60,230,910,3600,14000];
+  const EQ_PRESETS={flat:[0,0,0,0,0],bass:[6,4,0,-1,-2],vocal:[-2,1,4,4,1],treble:[-2,-1,0,4,6],rock:[4,2,-1,3,5]};
+  function saveAudioSettings(){localStorage.setItem(AUDIO_SETTINGS_KEY,JSON.stringify(audioSettings));}
+  function initAudioGraph(){if(audioContext||(!window.AudioContext&&!window.webkitAudioContext))return;try{const C=window.AudioContext||window.webkitAudioContext;audioContext=new C();mediaSource=audioContext.createMediaElementSource(audio);eqFilters=EQ_FREQUENCIES.map((hz,i)=>{const f=audioContext.createBiquadFilter();f.type=i===0?"lowshelf":i===4?"highshelf":"peaking";f.frequency.value=hz;f.Q.value=1;f.gain.value=audioSettings.enabled?Number(audioSettings.bands[i]||0):0;return f;});mediaSource.connect(eqFilters[0]);for(let i=0;i<4;i++)eqFilters[i].connect(eqFilters[i+1]);outputGain=audioContext.createGain();outputGain.gain.value=Number(audioSettings.volume);eqFilters[4].connect(outputGain);outputGain.connect(audioContext.destination);}catch(e){console.warn("Equalizer unavailable",e);audioContext=null;eqFilters=[];}}
+  function applyEqualizer(){if(!audioContext)return;eqFilters.forEach((f,i)=>f.gain.setTargetAtTime(audioSettings.enabled?Number(audioSettings.bands[i]||0):0,audioContext.currentTime,.025));}
+  function syncVolume(){const normalized=Math.max(0,Math.min(1,Number(audioSettings.volume)));audio.volume=normalized;if(outputGain&&audioContext)outputGain.gain.setTargetAtTime(normalized,audioContext.currentTime,.02);const v=Math.round(normalized*100);if($("volumeSlider"))$("volumeSlider").value=v;if($("fullVolumeSlider"))$("fullVolumeSlider").value=v;if($("volumeIcon"))$("volumeIcon").textContent=v===0?"◖×":v<35?"◖)":"◖))";}
+  function setVolume(v){audioSettings.volume=Math.max(0,Math.min(1,Number(v)/100));syncVolume();saveAudioSettings();}
+  function currentPreset(){return Object.keys(EQ_PRESETS).find(n=>EQ_PRESETS[n].every((v,i)=>v===Number(audioSettings.bands[i])))||"";}
+  function syncEqualizerUI(){$("eqEnabled").checked=!!audioSettings.enabled;document.querySelectorAll("[data-band]").forEach(el=>{const i=Number(el.dataset.band);el.value=audioSettings.bands[i];$("eqValue"+i).textContent=audioSettings.bands[i]+" dB";});document.querySelectorAll(".eq-preset").forEach(b=>b.classList.toggle("active",b.dataset.preset===currentPreset()));}
+  function openEqualizer(){$("equalizerModal").classList.add("open");syncEqualizerUI();}
+
+  try { listenedTracks = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch { listenedTracks = []; }
+  function saveHistory() { localStorage.setItem(HISTORY_KEY, JSON.stringify(listenedTracks.slice(0,100))); }
+  function rememberPlayed(t) { const item={id:t.id,source:t.source||"local",title:t.title,artist:t.artist||"Неизвестный исполнитель",url:t.url||"",cover:t.cover||"",playedAt:Date.now(),liked:!!t.liked}; listenedTracks=[item,...listenedTracks.filter(x=>x.id!==t.id)].slice(0,100); saveHistory(); }
   let playlists = [];
   try { playlists = JSON.parse(localStorage.getItem(PLAYLIST_KEY) || "[]"); } catch { playlists = []; }
   function savePlaylists() { localStorage.setItem(PLAYLIST_KEY, JSON.stringify(playlists)); }
@@ -44,7 +63,7 @@
   const uid = () => crypto.randomUUID ? crypto.randomUUID() : String(Date.now())+Math.random();
   const fmt = n => { if (!Number.isFinite(n)) return "0:00"; const m=Math.floor(n/60),s=Math.floor(n%60); return m+":"+String(s).padStart(2,"0"); };
   const safe = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const current = () => tracks.find(t => t.id === currentId) || remoteTracks.find(t => t.id === currentId);
+  const current = () => tracks.find(t => t.id === currentId) || remoteTracks.find(t => t.id === currentId) || listenedTracks.find(t => t.id === currentId);
   function visibleTracks() {
     const q = $("search").value.trim().toLowerCase();
     return tracks.filter(t =>
@@ -57,20 +76,20 @@
   }
   function ensureTrackSaved(t) {
     if (!tracks.some(x=>x.id===t.id)) {
-      const saved={...t,addedAt:Date.now(),liked:!!t.liked};
+      const saved={...t,addedAt:Date.now(),addedByUser:true,liked:!!t.liked};
       tracks.push(saved); return saveTrack(saved);
     }
     return Promise.resolve();
   }
-  function renderTrackRow(t, isOnline=false) {
+  function renderTrackRow(t, isOnline=false, isHistory=false) {
     const row = document.createElement("div");
     row.className = "track" + (t.id===currentId ? " current" : "");
     const sourceLabel=isOnline ? "Jamendo · онлайн-каталог" : (t.source==="jamendo" ? "Jamendo" : (t.artist || "Локальный файл"));
-    row.innerHTML = `<div class="art">♫</div><div class="track-info"><div class="track-title">${safe(t.title)}</div><div class="track-sub">${safe(sourceLabel)}</div></div><div class="track-actions"><button class="icon-btn like" title="В избранное">${t.liked ? "♥" : "♡"}</button><button class="icon-btn add-pl" title="Добавить в плейлист">＋</button>${isOnline ? '<button class="icon-btn save-online" title="Сохранить в медиатеку">↓</button>' : '<button class="icon-btn remove" title="Удалить">···</button>'}</div>`;
+    row.innerHTML = `<div class="art">♫</div><div class="track-info"><div class="track-title">${safe(t.title)}</div><div class="track-sub">${safe(sourceLabel)}</div></div><div class="track-actions"><button class="icon-btn like" title="В избранное">${t.liked ? "♥" : "♡"}</button><button class="icon-btn add-pl" title="Добавить в плейлист">＋</button>${isOnline ? '<button class="icon-btn save-online" title="Добавить в мою музыку">＋</button>' : (isHistory ? '<button class="icon-btn remove-history" title="Убрать из послушанного">×</button>' : '<button class="icon-btn remove" title="Удалить из моей музыки">···</button>')}</div>`;
     if (t.cover) setArtwork(row.querySelector(".art"), t.cover);
     row.addEventListener("click", e => { if (e.target.closest("button")) return; playTrack(t.id); });
     row.querySelector(".like").addEventListener("click", async () => {
-      if (isOnline) { const saved={...t,liked:true,addedAt:Date.now()}; await saveTrack(saved); await refresh(); }
+      if (isOnline) { const saved={...t,liked:true,addedAt:Date.now(),addedByUser:false}; await saveTrack(saved); await refresh(); }
       else { t.liked=!t.liked; await saveTrack(t); render(); }
     });
     row.querySelector(".add-pl").addEventListener("click", async () => {
@@ -86,6 +105,8 @@
     });
     const saveButton=row.querySelector(".save-online");
     if (saveButton) saveButton.addEventListener("click", async()=>{await ensureTrackSaved(t); await refresh(); alert("Трек добавлен в медиатеку.");});
+    const historyRemove=row.querySelector(".remove-history");
+    if(historyRemove) historyRemove.addEventListener("click",()=>{listenedTracks=listenedTracks.filter(x=>x.id!==t.id);saveHistory();render();});
     const removeButton=row.querySelector(".remove");
     if (removeButton) removeButton.addEventListener("click", async () => {
       if (!confirm(`Удалить «${t.title}» из Aurix?`)) return;
@@ -97,8 +118,8 @@
   let activeView = "for-you";
   function render() {
     const list=$("trackList"), q=$("search").value.trim(), shown=visibleTracks();
-    const titles={"for-you":"Рекомендуем тебе","new":"Новые открытия","collections":"Твои подборки","library":"Моя музыка"};
-    $("pageTitle").textContent=activeView==="library"?"Твоя библиотека":activeView==="new"?"Новое для тебя":activeView==="collections"?"Подборки":"Открой свою волну";
+    const titles={"for-you":"Рекомендуем тебе","new":"Новые открытия","collections":"Твои подборки","library":"Моя музыка","listened":"Послушанное"};
+    $("pageTitle").textContent=activeView==="listened"?"История прослушивания":activeView==="library"?"Твоя библиотека":activeView==="new"?"Новое для тебя":activeView==="collections"?"Подборки":"Открой свою волну";
     $("listTitle").textContent=q?"Результаты поиска":(titles[activeView]||"Рекомендуем тебе");
     $("listEyebrow").textContent=q?"ПОИСК":"ПЕРСОНАЛЬНАЯ ПОДБОРКА";
     $("trackCount").textContent=shown.length+(activeView==="library"?" треков":"");
@@ -107,7 +128,12 @@
       if(!playlists.length){list.innerHTML='<div class="empty">Пока нет плейлистов. Создай первый ниже.</div>';return;}
       playlists.forEach(pl=>{const row=document.createElement("div");row.className="track";row.innerHTML=`<div class="art">♫</div><div class="track-info"><div class="track-title">${safe(pl.name)}</div><div class="track-sub">${pl.trackIds.length} треков</div></div><div class="track-actions"><button class="icon-btn open-pl">›</button><button class="icon-btn del-pl">×</button></div>`;row.querySelector(".open-pl").onclick=()=>{activeTab="playlist";activePlaylist=pl;activeView="library";render();};row.querySelector(".del-pl").onclick=()=>{if(confirm("Удалить плейлист?")){playlists=playlists.filter(x=>x.id!==pl.id);savePlaylists();render();}};list.appendChild(row);});return;
     }
-    const local=activeView==="library"?shown:(!q?[]:shown);
+    const local=activeView==="library"?shown.filter(t=>t.source!=="jamendo"||t.addedByUser===true):(!q?[]:shown);
+    if(activeView==="listened"){
+      const history=listenedTracks.filter(t=>!q||(t.title+" "+t.artist).toLowerCase().includes(q));
+      if(!history.length){list.innerHTML='<div class="empty">Здесь появятся треки, которые ты слушал в Aurix.</div>';return;}
+      addSectionTitle("НЕДАВНО ПРОСЛУШАННОЕ"); history.forEach(t=>renderTrackRow(t,false,true)); return;
+    }
     if(local.length){addSectionTitle("ТВОЯ МЕДИАТЕКА");local.forEach(t=>renderTrackRow(t,false));}
     if(q.length>=2 || activeView==="new" || (activeView==="for-you" && remoteTracks.length)){
       addSectionTitle(activeView==="new"?"НОВЫЕ РЕЛИЗЫ":"ОНЛАЙН-КАТАЛОГ JAMENDO");
@@ -146,8 +172,9 @@
   }
   async function playTrack(id) {
     let t=tracks.find(x=>x.id===id) || remoteTracks.find(x=>x.id===id); if(!t)return;
-    if (t.source==="jamendo" && !tracks.some(x=>x.id===id)) { await ensureTrackSaved(t); }
+    rememberPlayed(t);
     if (currentObjectUrl) { URL.revokeObjectURL(currentObjectUrl); currentObjectUrl=null; }
+    initAudioGraph();if(audioContext&&audioContext.state==="suspended")await audioContext.resume();
     currentId=id; if(t.blob){currentObjectUrl=URL.createObjectURL(t.blob);audio.src=currentObjectUrl;} else audio.src=t.url;
     updatePlayer(); try { await audio.play(); } catch(err) { alert("Не удалось воспроизвести этот трек. Возможно, поток временно недоступен."); } updatePlayer();
   }
@@ -174,13 +201,13 @@
     playTrack(pool[index].id);
   }
   $("addFiles").onclick=()=>$("fileInput").click();
-  $("fileInput").onchange=async e=>{for(const file of e.target.files){if(!file.type.startsWith("audio/")&&!/\.(mp3|m4a|aac|wav|ogg|flac)$/i.test(file.name))continue;await saveTrack({id:uid(),title:file.name.replace(/\.[^.]+$/, ""),artist:"Локальный файл",blob:file,liked:false,addedAt:Date.now()+Math.random()});}e.target.value="";await refresh();};
+  $("fileInput").onchange=async e=>{for(const file of e.target.files){if(!file.type.startsWith("audio/")&&!/\.(mp3|m4a|aac|wav|ogg|flac)$/i.test(file.name))continue;await saveTrack({id:uid(),title:file.name.replace(/\.[^.]+$/, ""),artist:"Локальный файл",blob:file,liked:false,addedByUser:true,addedAt:Date.now()+Math.random()});}e.target.value="";await refresh();};
   $("addUrl").onclick=()=>$("urlModal").classList.add("open"); $("cancelUrl").onclick=()=>$("urlModal").classList.remove("open");
   $("saveUrl").onclick=async()=>{
     const title=$("urlTitle").value.trim(),url=$("audioUrl").value.trim(); if(!title||!url)return alert("Укажи название и прямую ссылку на аудиофайл.");
     try{const parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol))throw new Error();}catch{return alert("Ссылка должна начинаться с https:// или http://");}
     const cover=$("coverUrl").value.trim(); if(cover){try{const parsedCover=new URL(cover);if(!["http:","https:"].includes(parsedCover.protocol))throw new Error();}catch{return alert("Ссылка на обложку должна начинаться с https:// или http://");}}
-    await saveTrack({id:uid(),title,artist:$("urlArtist").value.trim()||"По ссылке",url,cover:cover||"",liked:false,addedAt:Date.now()});
+    await saveTrack({id:uid(),title,artist:$("urlArtist").value.trim()||"По ссылке",url,cover:cover||"",liked:false,addedByUser:true,addedAt:Date.now()});
     $("urlTitle").value="";$("urlArtist").value="";$("audioUrl").value="";$("coverUrl").value="";$("urlModal").classList.remove("open");await refresh();
   };
   $("search").addEventListener("input",scheduleSearch);
@@ -226,6 +253,13 @@
   $("fullSeek").oninput=e=>{if(audio.duration)audio.currentTime=Number(e.target.value)/1000*audio.duration;};
   const oldTimeUpdate=audio.ontimeupdate;
   audio.ontimeupdate=()=>{if(oldTimeUpdate)oldTimeUpdate();$("fullCurrent").textContent=fmt(audio.currentTime);$("fullDuration").textContent=fmt(audio.duration);if(audio.duration){$("fullSeek").value=String(audio.currentTime/audio.duration*1000);$("miniProgress").style.width=(audio.currentTime/audio.duration*100)+"%";}syncLyricHighlight();};
+
+  syncVolume();$("volumeSlider").addEventListener("input",e=>setVolume(e.target.value));$("fullVolumeSlider").addEventListener("input",e=>setVolume(e.target.value));$("volumeIcon").addEventListener("click",()=>setVolume(audio.volume>0?0:80));
+  $("eqEnabled").addEventListener("change",e=>{audioSettings.enabled=e.target.checked;initAudioGraph();applyEqualizer();saveAudioSettings();});
+  document.querySelectorAll("[data-band]").forEach(el=>el.addEventListener("input",e=>{const i=Number(e.target.dataset.band);audioSettings.bands[i]=Number(e.target.value);$("eqValue"+i).textContent=audioSettings.bands[i]+" dB";initAudioGraph();applyEqualizer();document.querySelectorAll(".eq-preset").forEach(b=>b.classList.toggle("active",b.dataset.preset===currentPreset()));saveAudioSettings();}));
+  document.querySelectorAll(".eq-preset").forEach(b=>b.addEventListener("click",()=>{audioSettings.bands=[...EQ_PRESETS[b.dataset.preset]];audioSettings.enabled=true;initAudioGraph();applyEqualizer();syncEqualizerUI();saveAudioSettings();}));
+  $("eqReset").onclick=()=>{audioSettings.bands=[0,0,0,0,0];audioSettings.enabled=true;initAudioGraph();applyEqualizer();syncEqualizerUI();saveAudioSettings();};
+  $("closeEqualizer").onclick=$("closeEqDone").onclick=()=>$("equalizerModal").classList.remove("open");$("equalizerModal").addEventListener("click",e=>{if(e.target===$("equalizerModal"))$("equalizerModal").classList.remove("open");});document.querySelectorAll('[data-nav="equalizer"]').forEach(b=>b.addEventListener("click",openEqualizer));
   async function loadLyrics(){
     const t=current();if(!t)return;
     $("lyricsScreen").classList.add("open");$("lyricsTrack").textContent=t.title;$("lyricsArtist").textContent=t.artist||"AURIX LYRICS";$("lyricsText").textContent="Ищем текст песни…";

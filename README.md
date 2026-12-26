@@ -24,3 +24,9 @@ The interface has been rebuilt rather than recolored: desktop uses a left naviga
 - Jamendo does not provide a complete catalogue of commercial chart hits.
 - "Моя волна" currently selects available Jamendo tracks using chosen genres; favourite artist names are saved as preferences but are not yet used to filter the API results.
 - Playback and Telegram/iOS behavior must be tested in the actual deployed Mini App; local syntax validation does not guarantee every remote stream is playable.
+
+
+## Громкость и эквалайзер
+- Громкость регулируется в мини-плеере и на полноэкранном экране.
+- В меню добавлен пяти полосный эквалайзер (60, 230, 910, 3600, 14000 Гц), пресеты и переключатель включения.
+- Настройки сохраняются на устройстве. Эквалайзер работает через Web Audio API; если браузер или аудиопоток не поддерживает обработку, обычное воспроизведение остаётся доступным.
