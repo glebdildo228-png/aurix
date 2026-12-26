@@ -23,3 +23,38 @@
 /* Quick access to music-source settings on mobile and desktop */
 #sourcesButtonTop{margin-left:8px;min-width:38px;display:inline-flex;align-items:center;justify-content:center}
 .topbar{gap:10px}
+
+/* Clearly visible shortcut to music providers */
+.rail-link.sources-link{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  margin-top:8px;
+  color:#e4d8ff;
+  background:linear-gradient(100deg,rgba(49,57,91,.62),rgba(67,35,88,.58));
+  border:1px solid rgba(164,132,220,.34);
+}
+.rail-link.sources-link .rail-icon{color:#c3a7ff}
+.sources-tag{
+  margin-left:auto;
+  padding:3px 6px;
+  border-radius:6px;
+  background:rgba(164,132,220,.18);
+  color:#cbb6f2;
+  font-size:8px;
+  letter-spacing:1px;
+}
+.sources-top-button{
+  width:auto!important;
+  min-width:39px;
+  padding:0 10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+}
+.sources-top-button span{
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.2px;
+}
