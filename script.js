@@ -3,6 +3,8 @@
   if (tg) { tg.ready(); tg.expand(); }
   const $ = id => document.getElementById(id);
   const audio = $("audio");
+  // Remote streams must be CORS-enabled when routed through the Web Audio equalizer.
+  audio.crossOrigin = "anonymous";
   const DB_NAME = "aurix_music_db", STORE = "tracks";
   const JAMENDO_CLIENT_ID = "ec2048db";
   const JAMENDO_API = "https://api.jamendo.com/v3.0/tracks/";
@@ -179,11 +181,21 @@
     if (currentObjectUrl) { URL.revokeObjectURL(currentObjectUrl); currentObjectUrl=null; }
     initAudioGraph();if(audioContext&&audioContext.state==="suspended")await audioContext.resume();
     currentId=id;
-    if(t.blob){currentObjectUrl=URL.createObjectURL(t.blob);audio.src=currentObjectUrl;}
-    else if(t.source==="audius"){
-      try{audio.src=await resolveAudiusStream(t);}catch(err){console.warn("Audius stream failed",err);currentId=null;updatePlayer();alert("Audius не смог открыть этот поток. Проверь подключение или попробуй другой трек.");return;}
-    } else audio.src=t.url;
-    updatePlayer(); try { await audio.play(); } catch(err) { alert("Не удалось воспроизвести этот трек. Возможно, поток временно недоступен."); } updatePlayer();
+    try {
+      if(t.blob){currentObjectUrl=URL.createObjectURL(t.blob);audio.src=currentObjectUrl;}
+      else if(t.source==="audius"){audio.src=await resolveAudiusStream(t);}
+      else if(t.url){audio.src=t.url;}
+      else {throw new Error("У трека отсутствует аудиоссылка");}
+      audio.load();
+      updatePlayer();
+      await audio.play();
+    } catch(err) {
+      console.error("Track playback failed:", {source:t.source,title:t.title,url:t.url,error:err});
+      $("nowArtist").textContent = "Ошибка воспроизведения";
+      const detail = err?.message || "Поток недоступен";
+      alert("Не удалось воспроизвести «"+t.title+"». Причина: "+detail+". Попробуй другой трек или проверь подключение к источнику.");
+    }
+    updatePlayer();
   }
   async function refresh() { tracks=await allTracks(); render(); updatePlayer(); }
   function mapJamendoTrack(x){return {id:"jamendo:"+x.id,source:"jamendo",jamendoId:String(x.id),title:x.name||"Без названия",artist:x.artist_name||"Неизвестный исполнитель",url:x.audio,cover:x.image||x.album_image||"",liked:tracks.some(t=>t.id==="jamendo:"+x.id&&t.liked),license:x.license_ccurl||"",addedAt:Date.now()};}
