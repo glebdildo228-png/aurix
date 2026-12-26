@@ -1,30 +1,26 @@
-# Aurix — redesign
+# Aurix — complete redesign
 
-## Что изменено
-- Полностью новый чёрный интерфейс с тёмно-синими и тёмно-фиолетовыми градиентами.
-- Главный экран с «Моей волной», разделами «Для тебя», «Новое», «Подборки» и «Моя музыка». Раздела «Чарт» нет.
-- Настройки волны: жанры и список любимых исполнителей (список сохраняется локально; подборка сейчас использует выбранный жанр).
-- Онлайн-поиск Jamendo + локальная медиатека.
-- Полноэкранный плеер с обложкой, перемоткой, предыдущим/следующим треком, shuffle и repeat.
-- Полноэкранный экран текстов через LRCLIB; если доступны временные метки LRC, текущая строка подсвечивается по времени аудио.
-- Локальные файлы, прямые аудиоссылки, избранное и плейлисты.
+## Files
+- `index.html` — new application structure and navigation.
+- `style.css` — complete visual system and responsive layouts.
+- `script.js` — existing music logic and integrations.
 
-## Запуск
-1. Распакуйте ZIP.
-2. Разместите `index.html`, `style.css`, `script.js` на HTTPS-хостинге.
-3. Откройте URL в Telegram Mini App или браузере.
-4. Для Telegram настройте Web App URL через @BotFather.
+## What changed
+The interface has been rebuilt rather than recolored: desktop uses a left navigation rail and a centered content column; mobile uses a compact header and bottom navigation. The home screen has a redesigned hero, a large personal-radio feature, editorial section tabs, a new search area, and a two-column catalogue on wider screens. The full-screen player, lyrics view, settings sheets, and mini-player have a matching dark visual system with deep blue/violet gradients.
 
-## Ограничения
-- Онлайн-каталог в этой версии — Jamendo. Он не содержит гарантированно все популярные коммерческие релизы.
-- «Моя волна» сейчас формирует подборку из популярных доступных треков Jamendo по выбранному жанру; персональная адаптация по истории прослушиваний ещё не реализована.
-- Любимые исполнители сохраняются в настройках, но пока не используются как отдельный фильтр API.
-- Тексты берутся из LRCLIB. Для композиций без текста в LRCLIB экран покажет уведомление. Синхронизация возможна только при наличии таймкодов.
-- Доступность аудио зависит от Jamendo, лицензии и региона. Уважайте условия источников.
-- Локальные файлы и плейлисты хранятся на конкретном устройстве в IndexedDB/localStorage и не синхронизируются между устройствами.
-- Jamendo Client ID оставлен в клиентском коде как в исходном проекте; для серьёзного публичного развёртывания лучше перенести запросы через backend и проверить условия API.
+## Features retained
+- Jamendo search and new releases.
+- Genre-based "Моя волна" using Jamendo's available catalogue.
+- Local audio files in IndexedDB.
+- Adding direct audio URLs, favourites, and playlists.
+- Full-screen playback controls and LRCLIB lyrics lookup.
 
-## Состав
-- `index.html` — структура экранов.
-- `style.css` — оформление и адаптивность.
-- `script.js` — поиск, плеер, библиотека, «Моя волна» и тексты.
+## Launch
+1. Replace the old project files with all four files from this archive.
+2. Deploy the folder to the same HTTPS hosting used by your Telegram Mini App.
+3. If Telegram still displays an old copy, close the Mini App completely and reopen it. The CSS and JavaScript URLs include `?v=3` to reduce stale-cache issues.
+
+## Important limitations
+- Jamendo does not provide a complete catalogue of commercial chart hits.
+- "Моя волна" currently selects available Jamendo tracks using chosen genres; favourite artist names are saved as preferences but are not yet used to filter the API results.
+- Playback and Telegram/iOS behavior must be tested in the actual deployed Mini App; local syntax validation does not guarantee every remote stream is playable.
