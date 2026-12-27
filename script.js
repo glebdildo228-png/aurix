@@ -310,13 +310,7 @@
   $("eqReset").onclick=()=>{audioSettings.bands=[0,0,0,0,0];audioSettings.enabled=true;initAudioGraph();applyEqualizer();syncEqualizerUI();saveAudioSettings();};
   $("closeEqualizer").onclick=$("closeEqDone").onclick=()=>$("equalizerModal").classList.remove("open");$("equalizerModal").addEventListener("click",e=>{if(e.target===$("equalizerModal"))$("equalizerModal").classList.remove("open");});document.querySelectorAll('[data-nav="equalizer"]').forEach(b=>b.addEventListener("click",openEqualizer));
   // Audius API connection settings
-  function syncSourceSettings(){$("audiusApiKey").value=audiusApiKey;$("audiusConnectionStatus").textContent=audiusApiKey?"API Key сохранён на этом устройстве":"Не подключён · нужен бесплатный API Key";$("audiusConnectionStatus").classList.toggle("connected",!!audiusApiKey);}
-  function openSources(){$("sourcesModal").classList.add("open");syncSourceSettings();}
-  $("navSources").onclick=openSources;$("sourcesButtonTop").onclick=openSources;$("closeSources").onclick=()=>$("sourcesModal").classList.remove("open");
-  $("sourcesModal").addEventListener("click",e=>{if(e.target===$("sourcesModal"))$("sourcesModal").classList.remove("open");});
-  $("saveAudiusKey").onclick=()=>{const key=$("audiusApiKey").value.trim();if(!key){alert("Вставь Audius API Key. Bearer Token и API Secret не подходят.");return;}audiusApiKey=key;localStorage.setItem(AUDIUS_KEY_STORAGE,key);syncSourceSettings();$("sourcesModal").classList.remove("open");if($("search").value.trim().length>=2)scheduleSearch();else alert("Audius подключён. Теперь поиск будет обращаться к Jamendo и Audius.");};
-  $("clearAudiusKey").onclick=()=>{audiusApiKey="";localStorage.removeItem(AUDIUS_KEY_STORAGE);syncSourceSettings();};
-  syncSourceSettings();
+syncSourceSettings();
   async function loadLyrics(){
     const t=current();if(!t)return;
     $("lyricsScreen").classList.add("open");$("lyricsTrack").textContent=t.title;$("lyricsArtist").textContent=t.artist||"AURIX LYRICS";$("lyricsText").textContent="Ищем текст песни…";
