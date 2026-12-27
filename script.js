@@ -2,9 +2,8 @@
   const tg = window.Telegram?.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
   const $ = id => document.getElementById(id);
-  const audio = $("audio");
-  // Remote streams must be CORS-enabled when routed through the Web Audio equalizer.
-  audio.crossOrigin = "anonymous";
+  let audio = $("audio");
+  let directAudioMode = false;
   const DB_NAME = "aurix_music_db", STORE = "tracks";
   const JAMENDO_CLIENT_ID = "ec2048db";
   const JAMENDO_API = "https://api.jamendo.com/v3.0/tracks/";
@@ -27,6 +26,29 @@
   function applyEqualizer(){if(!audioContext)return;eqFilters.forEach((f,i)=>f.gain.setTargetAtTime(audioSettings.enabled?Number(audioSettings.bands[i]||0):0,audioContext.currentTime,.025));}
   function syncVolume(){const normalized=Math.max(0,Math.min(1,Number(audioSettings.volume)));audio.volume=normalized;if(outputGain&&audioContext)outputGain.gain.setTargetAtTime(normalized,audioContext.currentTime,.02);const v=Math.round(normalized*100);if($("volumeSlider"))$("volumeSlider").value=v;if($("fullVolumeSlider"))$("fullVolumeSlider").value=v;if($("volumeIcon"))$("volumeIcon").textContent=v===0?"◖×":v<35?"◖)":"◖))";}
   function setVolume(v){audioSettings.volume=Math.max(0,Math.min(1,Number(v)/100));syncVolume();saveAudioSettings();}
+  function wireAudioEvents(){
+    audio.onplay=updatePlayer;
+    audio.onpause=updatePlayer;
+    audio.onended=()=>{if(repeat){audio.currentTime=0;audio.play();}else nextTrack(1);};
+    audio.onerror=()=>{if(currentId)$("nowArtist").textContent="Не удалось загрузить аудио";};
+    audio.ontimeupdate=()=>{$("fullCurrent").textContent=fmt(audio.currentTime);$("fullDuration").textContent=fmt(audio.duration);if(audio.duration){$("fullSeek").value=String(audio.currentTime/audio.duration*1000);$("miniProgress").style.width=(audio.currentTime/audio.duration*100)+"%";}syncLyricHighlight();};
+  }
+  function switchAudioMode(direct){
+    if(directAudioMode===direct){if(!direct)audio.crossOrigin="anonymous";return;}
+    const old=audio;
+    try{old.pause();}catch{}
+    if(audioContext){try{audioContext.close();}catch{}}
+    audioContext=null;mediaSource=null;eqFilters=[];outputGain=null;
+    const replacement=old.cloneNode(false);
+    replacement.removeAttribute("src");
+    if(!direct)replacement.crossOrigin="anonymous";
+    old.replaceWith(replacement);
+    audio=replacement;
+    directAudioMode=direct;
+    audio.volume=Math.max(0,Math.min(1,Number(audioSettings.volume)));
+    wireAudioEvents();
+  }
+
   function currentPreset(){return Object.keys(EQ_PRESETS).find(n=>EQ_PRESETS[n].every((v,i)=>v===Number(audioSettings.bands[i])))||"";}
   function syncEqualizerUI(){$("eqEnabled").checked=!!audioSettings.enabled;document.querySelectorAll("[data-band]").forEach(el=>{const i=Number(el.dataset.band);el.value=audioSettings.bands[i];$("eqValue"+i).textContent=audioSettings.bands[i]+" dB";});document.querySelectorAll(".eq-preset").forEach(b=>b.classList.toggle("active",b.dataset.preset===currentPreset()));}
   function openEqualizer(){$("equalizerModal").classList.add("open");syncEqualizerUI();}
@@ -179,7 +201,9 @@
     let t=tracks.find(x=>x.id===id) || remoteTracks.find(x=>x.id===id) || listenedTracks.find(x=>x.id===id); if(!t)return;
     rememberPlayed(t);
     if (currentObjectUrl) { URL.revokeObjectURL(currentObjectUrl); currentObjectUrl=null; }
-    initAudioGraph();if(audioContext&&audioContext.state==="suspended")await audioContext.resume();
+    const isRemoteStream=!t.blob&&(t.source==="jamendo"||t.source==="audius");
+    switchAudioMode(isRemoteStream);
+    if(!isRemoteStream){initAudioGraph();if(audioContext&&audioContext.state==="suspended")await audioContext.resume();}
     currentId=id;
     try {
       if(t.blob){currentObjectUrl=URL.createObjectURL(t.blob);audio.src=currentObjectUrl;}
@@ -237,8 +261,7 @@
   $("play").onclick=()=>{if(!currentId){if(tracks[0])playTrack(tracks[0].id);return;}if(audio.paused)audio.play().catch(()=>{});else audio.pause();};
   $("prev").onclick=()=>{if(audio.currentTime>3)audio.currentTime=0;else nextTrack(-1);}; $("next").onclick=()=>nextTrack(1);
   $("shuffle").onclick=()=>{shuffle=!shuffle;updatePlayer();}; $("repeat").onclick=()=>{repeat=!repeat;updatePlayer();};
-  audio.onplay=updatePlayer; audio.onpause=updatePlayer; audio.onended=()=>{if(repeat){audio.currentTime=0;audio.play();}else nextTrack(1);};
-  audio.onerror=()=>{if(currentId)$("nowArtist").textContent="Не удалось загрузить аудио";};
+  wireAudioEvents();
   let timedLyrics=[];
   function syncLyricHighlight(){if(!timedLyrics.length)return;let active=-1;for(let i=0;i<timedLyrics.length;i++){if(timedLyrics[i].time<=audio.currentTime)active=i;}document.querySelectorAll(".lyric-line").forEach((el,i)=>el.classList.toggle("active-line",i===active));}
   const WAVE_KEY="aurix_wave_preferences_v1";
@@ -274,8 +297,6 @@
   $("miniPrev").onclick=()=>nextTrack(-1);$("miniNext").onclick=()=>nextTrack(1);
   $("fullPlay").onclick=()=>$("play").click();
   $("fullSeek").oninput=e=>{if(audio.duration)audio.currentTime=Number(e.target.value)/1000*audio.duration;};
-  const oldTimeUpdate=audio.ontimeupdate;
-  audio.ontimeupdate=()=>{if(oldTimeUpdate)oldTimeUpdate();$("fullCurrent").textContent=fmt(audio.currentTime);$("fullDuration").textContent=fmt(audio.duration);if(audio.duration){$("fullSeek").value=String(audio.currentTime/audio.duration*1000);$("miniProgress").style.width=(audio.currentTime/audio.duration*100)+"%";}syncLyricHighlight();};
 
   syncVolume();$("volumeSlider").addEventListener("input",e=>setVolume(e.target.value));$("fullVolumeSlider").addEventListener("input",e=>setVolume(e.target.value));$("volumeIcon").addEventListener("click",()=>setVolume(audio.volume>0?0:80));
   $("eqEnabled").addEventListener("change",e=>{audioSettings.enabled=e.target.checked;initAudioGraph();applyEqualizer();saveAudioSettings();});
