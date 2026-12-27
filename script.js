@@ -225,7 +225,12 @@
   function mapJamendoTrack(x){return {id:"jamendo:"+x.id,source:"jamendo",jamendoId:String(x.id),title:x.name||"Без названия",artist:x.artist_name||"Неизвестный исполнитель",url:x.audio,cover:x.image||x.album_image||"",liked:tracks.some(t=>t.id==="jamendo:"+x.id&&t.liked),license:x.license_ccurl||"",addedAt:Date.now()};}
   function mapAudiusTrack(x){const id=String(x.id);const artwork=x.artwork||{};return {id:"audius:"+id,source:"audius",audiusId:id,title:x.title||"Без названия",artist:x.user?.name||x.user?.handle||"Неизвестный исполнитель",url:"",cover:artwork["480x480"]||artwork["150x150"]||artwork["1000x1000"]||"",duration:Number(x.duration)||0,liked:tracks.some(t=>t.id==="audius:"+id&&t.liked),addedAt:Date.now()};}
   async function audiusRequest(path){if(!audiusApiKey)throw new Error("Audius API Key не подключён");const response=await fetch(AUDIUS_API+path,{headers:{"x-api-key":audiusApiKey}});if(!response.ok)throw new Error("Audius HTTP "+response.status);const payload=await response.json();if(payload?.data===undefined)throw new Error("Некорректный ответ Audius");return payload.data;}
-  async function resolveAudiusStream(track){const response=await fetch(AUDIUS_API+"/tracks/"+encodeURIComponent(track.audiusId)+"/stream?app_name=Aurix",{headers:{"x-api-key":audiusApiKey},redirect:"follow"});if(!response.ok)throw new Error("Audius stream HTTP "+response.status);return response.url;}
+  function resolveAudiusStream(track){
+    if(!track?.audiusId)throw new Error("У трека Audius отсутствует ID");
+    // Do not fetch the stream endpoint: it redirects to a CDN and browser fetch
+    // can be blocked by CORS. Let the native audio element follow the redirect.
+    return AUDIUS_API+"/tracks/"+encodeURIComponent(track.audiusId)+"/stream?app_name=Aurix";
+  }
   async function searchJamendo(query) {
     const requestId=++searchRequest;remoteTracks=[];remoteStatus="loading";render();
     const params=new URLSearchParams({client_id:JAMENDO_CLIENT_ID,format:"json",limit:"20",search:query,audioformat:"mp32",imagesize:"200",type:"single albumtrack",include:"licenses"});
