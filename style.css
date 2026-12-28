@@ -8,53 +8,24 @@
 
 /* Volume and equalizer */
 .volume-control{display:flex;align-items:center;gap:7px;margin-left:8px;padding-left:10px;border-left:1px solid var(--line);color:#aaa0bf;font-size:12px}.volume-control input,.full-volume input{width:88px;accent-color:#9878d1;cursor:pointer}.full-volume{width:min(100%,440px);margin:24px auto 0;display:flex;align-items:center;gap:14px;color:#777487;font-size:8px;letter-spacing:1.6px}.full-volume input{flex:1;accent-color:#9878d1}.eq-sheet{width:min(650px,100%)}.eq-toolbar{display:flex;flex-wrap:wrap;gap:7px;margin:18px 0}.eq-preset{border:1px solid #302d40;background:#0b0b12;color:#aaa5b7;border-radius:9px;padding:9px 13px;font-size:10px}.eq-preset.active{border-color:#715b9c;color:#eee6ff;background:linear-gradient(120deg,#1b2b49,#34203f)}.eq-enable{display:flex;align-items:center;gap:9px;margin:14px 0 20px;color:#d5cce6!important;font-size:11px!important}.eq-enable input{accent-color:#9878d1;width:16px;height:16px}.eq-bands{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;padding:22px 12px 12px;border:1px solid #292638;border-radius:14px;background:#090910}.eq-band{display:flex;flex-direction:column;align-items:center;gap:16px;font-size:10px;color:#aaa4b7}.eq-band input{width:100%;accent-color:#9878d1;cursor:pointer}.eq-band b{font-size:9px;color:#d8c8f5;font-weight:650}.eq-scale{display:flex;justify-content:space-between;color:#666274;font-size:8px;margin:8px 3px 0}@media(max-width:640px){.volume-control{gap:4px;margin-left:2px;padding-left:6px}.volume-control input{width:54px}.now{gap:7px}.volume-control{font-size:10px}.bottom-nav{gap:0}.nav-item{min-width:0;flex:1;font-size:7px}.eq-bands{gap:7px;padding:17px 7px 10px}.eq-band{font-size:8px;gap:13px}}
+[hidden]{display:none!important}
+#notice:not(:empty){position:fixed;bottom:calc(155px + var(--safe));left:50%;transform:translateX(-50%);z-index:60;background:#342756;color:white;max-width:90%;width:max-content;padding:14px 20px;border-radius:16px;font-size:14px;pointer-events:none}
+dialog.sheet{margin:auto;color:white}
+dialog::backdrop{background:#000b}
+#choices{display:grid;gap:8px;margin-top:12px}
+#filters{margin-bottom:16px}
+#filters .selected{background:#483575;color:white}
+.open-pl{flex:1;background:none;color:white;text-align:left;border:none}
+.open-pl,#choices button,#listTitle,.full-meta,.lyrics-content,#question{overflow-wrap:anywhere;min-width:0}
+body:not([data-view="for-you"]) .wave-feature,body:not([data-view="for-you"]) .hero-intro{display:none}
+body:has(.open,dialog[open]){overflow:hidden}
+.main-column,.search,.full-meta>div{min-width:0}
+.side-rail{overflow:auto}
+.track,#nowArt,.now-info,#volumeIcon{cursor:pointer}
+.full-cover-wrap{width:min(75vw,40dvh,390px);flex:none;margin:3vh auto}
+.full-player>*{flex-shrink:0}
+#quickFilters,#searchArea{scroll-margin-top:16px}
+@media(max-width:640px){.main-column{padding-bottom:calc(180px + var(--safe))}.search,.field{font-size:16px}.search::placeholder{font-size:12px}.full-bottom{gap:4px}.lyrics-open{padding:10px}.wave-buttons{gap:4px}}
+@media(max-width:390px){.volume-control{display:none}.now .volume-control{display:none}.wave-buttons{flex-wrap:wrap}}
 
-/* Music source connections */
-.sources-sheet{width:min(620px,100%)}
-.source-connect-card{padding:14px 15px;margin:12px 0;border:1px solid #292638;border-radius:13px;background:linear-gradient(120deg,rgba(23,34,58,.65),rgba(35,21,48,.55))}
-.source-connect-card b{font-size:13px;color:#eee8fa}
-.source-connect-card p{margin:5px 0 8px;line-height:1.5}
-.connection-status{display:inline-flex;align-items:center;gap:6px;color:#d4b8ff;font-size:9px;letter-spacing:1px;text-transform:uppercase}
-.connection-status.connected{color:#9ed8b2}
-.connection-status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.source-help{font-size:10px;line-height:1.55;margin-top:8px}
-.source-divider{height:1px;background:#282536;margin:18px 0}
-
-/* Quick access to music-source settings on mobile and desktop */
-#sourcesButtonTop{margin-left:8px;min-width:38px;display:inline-flex;align-items:center;justify-content:center}
-.topbar{gap:10px}
-
-/* Clearly visible shortcut to music providers */
-.rail-link.sources-link{
-  display:flex!important;
-  visibility:visible!important;
-  opacity:1!important;
-  margin-top:8px;
-  color:#e4d8ff;
-  background:linear-gradient(100deg,rgba(49,57,91,.62),rgba(67,35,88,.58));
-  border:1px solid rgba(164,132,220,.34);
-}
-.rail-link.sources-link .rail-icon{color:#c3a7ff}
-.sources-tag{
-  margin-left:auto;
-  padding:3px 6px;
-  border-radius:6px;
-  background:rgba(164,132,220,.18);
-  color:#cbb6f2;
-  font-size:8px;
-  letter-spacing:1px;
-}
-.sources-top-button{
-  width:auto!important;
-  min-width:39px;
-  padding:0 10px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:7px;
-}
-.sources-top-button span{
-  font-size:10px;
-  font-weight:700;
-  letter-spacing:.2px;
-}
+.now-artist{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.eq-band input{writing-mode:vertical-lr;direction:rtl;height:120px;width:26px}.eq-scale{display:none}.now .play{flex-shrink:0}

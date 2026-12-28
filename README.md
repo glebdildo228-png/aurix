@@ -1,46 +1,18 @@
-# Aurix — complete redesign
+# Aurix
 
-## Files
-- `index.html` — new application structure and navigation.
-- `style.css` — complete visual system and responsive layouts.
-- `script.js` — existing music logic and integrations.
+Распакуй архив. Для локальной проверки открой index.html в современном браузере. Для Telegram Mini App загрузи index.html, style.css и script.js вместе на прежний HTTPS-хостинг. Сборка и установка зависимостей не нужны. Закрой и заново открой приложение.
 
-## What changed
-The interface has been rebuilt rather than recolored: desktop uses a left navigation rail and a centered content column; mobile uses a compact header and bottom navigation. The home screen has a redesigned hero, a large personal-radio feature, editorial section tabs, a new search area, and a two-column catalogue on wider screens. The full-screen player, lyrics view, settings sheets, and mini-player have a matching dark visual system with deep blue/violet gradients.
+Музыка, история и настройки сохраняются в браузере на устройстве. Для доступа к старым данным сохрани прежние домен, протокол, порт и профиль браузера. Не очищай данные сайта. Если старая версия уже затёрла аудиофайл в истории, добавь исходный файл заново.
 
-## Features retained
-- Jamendo search and new releases.
-- Genre-based "Моя волна" using Jamendo's available catalogue.
-- Local audio files in IndexedDB.
-- Adding direct audio URLs, favourites, and playlists.
-- Full-screen playback controls and LRCLIB lyrics lookup.
+## Управление
 
-## Launch
-1. Replace the old project files with all four files from this archive.
-2. Deploy the folder to the same HTTPS hosting used by your Telegram Mini App.
-3. If Telegram still displays an old copy, close the Mini App completely and reopen it. The CSS and JavaScript URLs include `?v=3` to reduce stale-cache issues.
+- В «Моей музыке» добавляй файлы и прямые ссылки на аудио. Для HTTPS-сайта используй HTTPS-ссылки.
+- Сердечко добавляет в избранное, плюс открывает выбор плейлиста, стрелка вниз сохраняет ссылку из каталога. Для воспроизведения такой ссылки нужен интернет.
+- Нажми на название в мини-плеере, чтобы открыть полный плеер. На узком экране громкость доступна в полном плеере. Эквалайзер обрабатывает локальные файлы через Web Audio.
+- Для поиска онлайн введи минимум два символа. Волна выбирает жанр из настроек и отдаёт предпочтение указанным исполнителям среди найденных треков. Разделяй имена запятыми.
 
-## Important limitations
-- Jamendo does not provide a complete catalogue of commercial chart hits.
-- "Моя волна" currently selects available Jamendo tracks using chosen genres; favourite artist names are saved as preferences but are not yet used to filter the API results.
-- Playback and Telegram/iOS behavior must be tested in the actual deployed Mini App; local syntax validation does not guarantee every remote stream is playable.
+## Внешние сервисы
 
+Поиск использует Jamendo с исходным идентификатором клиента. Audius подключается при наличии ранее сохранённого ключа. Кнопок настройки API нет. При открытии текста приложение передаёт название и исполнителя в LRCLIB. Для локальных файлов названием служит имя файла без расширения.
 
-## Громкость и эквалайзер
-- Громкость регулируется в мини-плеере и на полноэкранном экране.
-- В меню добавлен пяти полосный эквалайзер (60, 230, 910, 3600, 14000 Гц), пресеты и переключатель включения.
-- Настройки сохраняются на устройстве. Эквалайзер работает через Web Audio API; если браузер или аудиопоток не поддерживает обработку, обычное воспроизведение остаётся доступным.
-
-
-## Дополнительный музыкальный источник — Audius
-- В боковом меню добавлен пункт «Источники музыки».
-- Вставь бесплатный Audius API Key в соответствующее поле. Ключ хранится локально в браузере через localStorage.
-- Поиск, «Моя волна» и «Новое» запрашивают Jamendo и Audius параллельно, если Audius подключён.
-- Треки Audius воспроизводятся через официальный stream endpoint. Для потокового запроса приложение получает redirect URL с помощью fetch и передаёт его аудиоплееру.
-- API Secret и Bearer Token в клиентское приложение не добавляются. API Key предназначен для клиентских запросов; Bearer Token нельзя публиковать в браузерном коде.
-- Если ключ не задан или Audius недоступен, Jamendo продолжает работать самостоятельно.
-- Audius API docs: https://docs.audius.co/api/ . Free API key: https://api.audius.co/plans .
-
-
-### Быстрый доступ к источникам музыки
-Кнопка «◎» в верхней панели открывает настройки источников музыки на телефоне и компьютере. На широком экране также доступен пункт в боковом меню.
+Доступность каталога, текстов и потоков зависит от сервисов. Если браузер блокирует автоматический запуск волны, нажми ▶ в плеере.
