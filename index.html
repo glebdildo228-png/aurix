@@ -4,7 +4,7 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050509"><title>Aurix — твоя музыка</title>
 <script async src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <div class="sleeve"></div>
@@ -23,7 +23,7 @@
     <div class="rail-bottom"><div class="mini-equalizer"><i></i><i></i><i></i><i></i><i></i></div><span>ТВОЙ ЗВУК. ТВОИ ПРАВИЛА.</span></div>
   </aside>
   <div class="main-column" id="top">
-    <header class="topbar"><div class="mobile-brand"><span class="brand-mark">A</span><b>AURIX</b></div><div class="top-context"><span class="live-dot"></span> МОЯ ВОЛНА</div><button class="settings-button" id="waveSettings" aria-label="Настроить волну">☷</button></header>
+    <header class="topbar"><div class="mobile-brand"><span class="brand-mark">A</span><b>AURIX</b></div><div class="top-context"><span class="live-dot"></span> МОЯ ВОЛНА</div><button class="tool-btn" id="account" aria-label="Профиль Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 3.3c.8-.3 1.4.3 1.2 1.3l-3.4 15.9c-.2 1.1-.9 1.3-1.8.8L12 17.1l-2.7 2.6c-.3.3-.5.5-1 .5l.4-5.7L19 5.2c.4-.4-.1-.6-.6-.3L5.7 12.8 1 11.4c-1-.3-1-1 .2-1.5Z"/></svg><span id="accountName">Войти</span></button><button id="importOpen" class="primary-btn">Импорт</button><button class="settings-button" id="waveSettings" aria-label="Настроить волну">☷</button></header>
     <section class="wave-feature" aria-label="Моя волна">
       <div id="ribbon"></div>
       <button id="startWave" aria-label="Слушать мою волну">
@@ -35,8 +35,8 @@
       <button id="refreshWave" aria-label="Обновить волну"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0-2 7M20 4v6h-6"/></svg></button>
     </section>
     <nav class="view-tabs" id="quickFilters"><button class="view-tab active" data-view="for-you">Для тебя</button><button class="view-tab" data-view="new">Новое <span class="new-mark">NEW</span></button><button class="view-tab" data-view="collections">Подборки</button><button class="view-tab" data-view="library">Моя музыка</button><button class="view-tab" data-view="listened">Послушанное</button></nav>
-    <section class="search-area" id="searchArea"><div class="section-kicker">DISCOVER / 02</div><div class="search-heading"><h2>Найди свой звук</h2><span>AUDIUS · JAMENDO</span></div><div class="search-field"><span>⌕</span><input type="search" class="search" id="search" placeholder="Трек или исполнитель" autocomplete="off"><kbd>↵</kbd></div></section>
-    <section class="catalog-area"><div class="catalog-heading"><div><div class="section-kicker" id="listEyebrow">ТВОЯ ПОДБОРКА / 03</div><h2 id="listTitle">Рекомендуем тебе</h2></div><span class="track-count" id="trackCount">0 треков</span></div><div id="filters" hidden><button class="tool-btn" id="all">Все треки</button> <button class="tool-btn" id="liked">♥ Избранное</button></div><section class="list" id="trackList"></section></section>
+    <section class="search-area" id="searchArea"><div class="section-kicker">DISCOVER / 02</div><div class="search-heading"><h2>Найди свой звук</h2><span>AUDIUS · HEARTHIS.AT · JAMENDO</span></div><div class="search-field"><span>⌕</span><input type="search" class="search" id="search" placeholder="Трек или исполнитель" autocomplete="off"><kbd>↵</kbd></div></section>
+    <section class="catalog-area"><div class="catalog-heading"><div><div class="section-kicker" id="listEyebrow">ТВОЯ ПОДБОРКА / 03</div><h2 id="listTitle">Рекомендуем тебе</h2></div><span class="track-count" id="trackCount">0 треков</span></div><div id="filters" hidden><button class="tool-btn" id="all">Все треки</button> <button class="tool-btn" id="liked">♥ Избранное</button><button class="primary-btn" id="matchAll" hidden>Найти треки</button></div><section class="list" id="trackList"></section></section>
     <section class="library-tools"><button class="tool-btn" id="addFiles">＋ Добавить файлы</button><button class="tool-btn" id="addUrl">↗ Добавить ссылку</button><button class="tool-btn" id="createPlaylist">＋ Создать плейлист</button></section>
     <footer class="footer-note">AURIX — твоя музыка в одном пространстве. Локальные файлы хранятся на этом устройстве.</footer>
   </div>
@@ -82,8 +82,42 @@
 </div></div><input id="fileInput" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac" multiple hidden><audio id="audio" preload="metadata"></audio>
 <div role="status" id="notice"></div>
 <dialog id="dialog" class="sheet"><h2 id="question"></h2><form id="entry"><input class="field" id="answer" placeholder="Название" maxlength="100"><div id="choices"></div><div class="sheet-actions"><button type="button" class="tool-btn" id="dismiss">Отмена</button><button class="primary-btn" id="accept">Создать</button></div></form></dialog>
+<dialog class="sheet" id="profileDialog">
+  <div class="sheet-head"><h2 id="accountTitle">Войти через Telegram</h2><button class="icon-btn" id="closeAccount" aria-label="Закрыть">×</button></div>
+  <div class="panel-info" id="statusCloud" role="status">Подготовка профиля…</div>
+  <p>В облаке Telegram сохраняются настройки звука и волны, избранное, плейлисты, названия треков и ссылки на них. Включай синхронизацию только для ссылок, которыми готов поделиться с Telegram.</p>
+  <p>Файлы, тексты и история остаются на устройстве. Для локальных треков на другом устройстве можно выбрать файл или запись из каталога.</p>
+  <label class="check" id="copyBlock" hidden><input type="checkbox" id="copyGuest" checked> Скопировать местную медиатеку при первом входе на этом устройстве</label>
+  <div class="sheet-actions"><button class="tool-btn" id="signOut" hidden>Выйти</button><button class="primary-btn" id="connect" hidden>Войти через Telegram</button><button class="primary-btn" id="syncNow" hidden>Синхронизировать</button></div>
+</dialog>
+<dialog class="sheet" id="importDialog">
+  <div class="sheet-head"><h2>Перенести музыку</h2><button id="importClose" class="icon-btn" aria-label="Закрыть">×</button></div>
+  <h3>Из Яндекс Музыки</h3>
+  <p>Открой плейлист или альбом в браузере и сохрани список расширением Aurix из архива. Можно также вставить строки «Исполнитель — Название». Зашифрованные загрузки остаются в Яндекс Музыке.</p>
+  <input id="listFile" type="file" accept=".json,.m3u,.m3u8,.txt,.csv,.tsv" hidden>
+  <button class="tool-btn wide" onclick="document.getElementById('listFile').click()">Выбрать список · JSON, CSV, TXT, M3U</button>
+  <textarea class="field" rows="3" id="pasteList" aria-label="Список треков" placeholder="Исполнитель — Название&#10;По одному треку на строку"></textarea>
+  <button id="parseList" class="tool-btn wide">Разобрать строки</button>
+  <h3>Свои аудиофайлы</h3>
+  <input type="file" webkitdirectory multiple id="folder" hidden>
+  <input type="file" multiple id="albumFiles" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg,.opus" hidden>
+  <div class="pickers"><button class="tool-btn" onclick="document.getElementById('folder').click()">Выбрать папку</button><button class="tool-btn" onclick="document.getElementById('albumFiles').click()">Выбрать файлы</button></div>
+  <div id="importMsg" role="status"></div><ol id="preview"></ol>
+  <label for="importName">Название плейлиста</label>
+  <input class="field" id="importName" maxlength="160" placeholder="Мой плейлист">
+  <label class="check" id="byAlbum" hidden><input type="checkbox" id="splitAlbums" checked> Разделить по альбомам</label>
+  <label class="check"><input type="checkbox" id="importLikes"> Добавить в избранное</label>
+  <button id="saveImport" class="primary-btn wide" disabled>Сохранить в подборках</button>
+</dialog>
+<dialog class="sheet" id="resolveDialog">
+  <div class="sheet-head"><h2 id="resolveName"></h2><button id="closeResolve" class="icon-btn" aria-label="Закрыть">×</button></div>
+  <input type="file" id="linkFile" accept="audio/*" hidden>
+  <div class="pickers"><button class="tool-btn" onclick="document.getElementById('linkFile').click()">Выбрать файл</button><button class="primary-btn" id="lookUp">Найти в каталогах</button></div>
+  <p id="matchMsg"></p><div id="options"></div>
+</dialog>
+
 <script src="vendor/jsmediatags.min.js"></script>
-<script src="ribbon.js?v=10"></script>
-<script src="script.js?v=10"></script>
+<script src="ribbon.js?v=12"></script>
+<script src="script.js?v=12"></script>
 
 </body></html>

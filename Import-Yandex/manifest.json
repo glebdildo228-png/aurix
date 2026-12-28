@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Aurix · Перенос списка",
+  "version": "1.0.0",
+  "description": "Сохраняет список треков из открытого плейлиста или альбома Яндекс Музыки в JSON для Aurix.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_title": "Перенести в Aurix",
+    "default_popup": "popup.html"
+  }
+}
