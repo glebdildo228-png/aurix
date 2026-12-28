@@ -4,10 +4,10 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050509"><title>Aurix — твоя музыка</title>
 <script async src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
-<div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+<div class="sleeve"></div>
 <main class="app-shell">
   <aside class="side-rail">
     <a class="brand" href="#top"><span class="brand-mark">A</span><span>AURIX</span></a>
@@ -23,15 +23,19 @@
     <div class="rail-bottom"><div class="mini-equalizer"><i></i><i></i><i></i><i></i><i></i></div><span>ТВОЙ ЗВУК. ТВОИ ПРАВИЛА.</span></div>
   </aside>
   <div class="main-column" id="top">
-    <header class="topbar"><div class="mobile-brand"><span class="brand-mark">A</span><b>AURIX</b></div><div class="top-context"><span class="live-dot"></span> ТВОЁ МУЗЫКАЛЬНОЕ ПРОСТРАНСТВО</div><button class="settings-button" id="waveSettings" aria-label="Настроить волну">☷</button></header>
-    <section class="hero-intro"><div><div class="eyebrow">ТВОЙ МУЗЫКАЛЬНЫЙ МИР</div><h1 id="pageTitle">Звучит <em>по-твоему.</em></h1><p>Открывай новое. Возвращайся к любимому.</p></div><div class="hero-index">AURIX <span>／ 01</span></div></section>
-    <section class="wave-feature">
-      <div class="wave-visual"><div class="wave-rings"><div class="wave-core"><span>♫</span></div></div><div class="visual-caption">PERSONAL RADIO <b>● LIVE MIX</b></div></div>
-      <div class="wave-details"><div class="eyebrow">СОБРАНО ПОД ТЕБЯ</div><h2>Моя<br><strong>волна.</strong></h2><p id="waveDescription">Музыка на основе твоих предпочтений</p><div class="wave-buttons"><button class="listen-button" id="startWave"><span>▶</span> Слушать волну</button><button class="refresh-button" id="refreshWave" aria-label="Обновить волну">↻</button></div></div>
-      <div class="wave-number">01</div>
+    <header class="topbar"><div class="mobile-brand"><span class="brand-mark">A</span><b>AURIX</b></div><div class="top-context"><span class="live-dot"></span> МОЯ ВОЛНА</div><button class="settings-button" id="waveSettings" aria-label="Настроить волну">☷</button></header>
+    <section class="wave-feature" aria-label="Моя волна">
+      <div id="ribbon"></div>
+      <button id="startWave" aria-label="Слушать мою волну">
+        <span class="orb"><svg viewBox="0 0 64 64" aria-hidden="true">
+          <path class="triangle" d="M17 13Q17 5 25 9L55 27Q63 32 55 37L25 55Q17 59 17 51Z"/>
+          <path class="pause" d="M14 12h13v40H14zm23 0h13v40H37z"/>
+        </svg></span>
+      </button>
+      <button id="refreshWave" aria-label="Обновить волну"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0-2 7M20 4v6h-6"/></svg></button>
     </section>
     <nav class="view-tabs" id="quickFilters"><button class="view-tab active" data-view="for-you">Для тебя</button><button class="view-tab" data-view="new">Новое <span class="new-mark">NEW</span></button><button class="view-tab" data-view="collections">Подборки</button><button class="view-tab" data-view="library">Моя музыка</button><button class="view-tab" data-view="listened">Послушанное</button></nav>
-    <section class="search-area" id="searchArea"><div class="section-kicker">DISCOVER / 02</div><div class="search-heading"><h2>Найди свой звук</h2><span>ПОИСК ПО КАТАЛОГАМ</span></div><div class="search-field"><span>⌕</span><input type="search" class="search" id="search" placeholder="Трек, исполнитель или альбом" autocomplete="off"><kbd>↵</kbd></div></section>
+    <section class="search-area" id="searchArea"><div class="section-kicker">DISCOVER / 02</div><div class="search-heading"><h2>Найди свой звук</h2><span>AUDIUS · JAMENDO</span></div><div class="search-field"><span>⌕</span><input type="search" class="search" id="search" placeholder="Трек или исполнитель" autocomplete="off"><kbd>↵</kbd></div></section>
     <section class="catalog-area"><div class="catalog-heading"><div><div class="section-kicker" id="listEyebrow">ТВОЯ ПОДБОРКА / 03</div><h2 id="listTitle">Рекомендуем тебе</h2></div><span class="track-count" id="trackCount">0 треков</span></div><div id="filters" hidden><button class="tool-btn" id="all">Все треки</button> <button class="tool-btn" id="liked">♥ Избранное</button></div><section class="list" id="trackList"></section></section>
     <section class="library-tools"><button class="tool-btn" id="addFiles">＋ Добавить файлы</button><button class="tool-btn" id="addUrl">↗ Добавить ссылку</button><button class="tool-btn" id="createPlaylist">＋ Создать плейлист</button></section>
     <footer class="footer-note">AURIX — твоя музыка в одном пространстве. Локальные файлы хранятся на этом устройстве.</footer>
@@ -39,8 +43,29 @@
 </main>
 <nav class="bottom-nav"><button class="nav-item active" data-nav="for-you"><span>⌂</span>Главная</button><button class="nav-item" data-nav="search"><span>⌕</span>Поиск</button><button class="nav-item" data-nav="library"><span>▤</span>Моя музыка</button><button class="nav-item" data-nav="listened"><span>◷</span>Послушанное</button><button class="nav-item" id="mobileSettings"><span>⚙</span>Волна</button><button class="nav-item" data-nav="equalizer"><span>≋</span>EQ</button></nav>
 <section class="player" id="miniPlayer"><div class="mini-progress"><i id="miniProgress"></i></div><div class="now"><div class="art" id="nowArt">♫</div><div class="now-info"><div class="now-title" id="nowTitle">Выбери трек</div><div class="now-artist" id="nowArtist">Aurix</div></div><button class="icon-btn" id="miniPrev">|◀</button><button class="play" id="play">▶</button><button class="icon-btn" id="miniNext">▶|</button><div class="volume-control" title="Громкость"><span id="volumeIcon">◖))</span><input id="volumeSlider" type="range" min="0" max="100" value="80" aria-label="Громкость"></div></div></section>
-<section class="full-player" id="fullPlayer"><header class="full-top"><button class="icon-btn" id="closeFull">⌄</button><span>NOW PLAYING</span><button class="icon-btn" title="Добавить в плейлист" id="fullMore">•••</button></header><div class="full-cover-wrap"><div class="full-cover" id="fullArt">♫</div></div><div class="full-meta"><div><h2 id="fullTitle">Выбери трек</h2><p id="fullArtist">Aurix</p></div><button class="icon-btn" id="fullLike">♡</button></div><div class="full-timeline"><span id="fullCurrent">0:00</span><input id="fullSeek" type="range" min="0" max="1000" value="0"><span id="fullDuration">0:00</span></div><div class="full-controls"><button class="icon-btn" id="shuffle">⤨</button><button class="icon-btn big-control" id="prev">|◀</button><button class="play main-play" id="fullPlay">▶</button><button class="icon-btn big-control" id="next">▶|</button><button class="icon-btn" id="repeat">↻</button></div><div class="full-volume"><span>ГРОМКОСТЬ</span><input id="fullVolumeSlider" type="range" min="0" max="100" value="80" aria-label="Громкость"></div><div class="full-bottom"><button class="lyrics-open" id="openLyrics">▤　Текст песни</button><button class="lyrics-open" id="fullQueue">☷　Очередь</button></div></section>
-<section class="lyrics-screen" id="lyricsScreen"><header class="full-top"><button class="icon-btn" id="closeLyrics">⌄</button><span>LYRICS</span><span></span></header><div class="lyrics-backdrop" id="lyricsBackdrop"></div><div class="lyrics-content"><div class="eyebrow" id="lyricsArtist">AURIX LYRICS</div><h2 id="lyricsTrack">Выбери трек</h2><div id="lyricsText" class="lyrics-lines">Найди песню и открой её текст.</div></div></section>
+<section class="full-player" id="fullPlayer"><header class="full-top"><button class="icon-btn" id="closeFull">⌄</button><span>NOW PLAYING</span><button class="icon-btn" title="Добавить в плейлист" id="fullMore">•••</button></header><div class="full-cover-wrap"><div class="full-cover" id="fullArt">♫</div></div><div class="full-meta"><div><h2 id="fullTitle">Выбери трек</h2><p id="fullArtist">Aurix</p></div><button class="icon-btn" id="fullLike">♡</button></div><div class="full-timeline"><span id="fullCurrent">0:00</span><input aria-label="Позиция" id="fullSeek" type="range" min="0" max="1000" value="0"><span id="fullDuration">0:00</span></div><div class="full-controls"><button class="icon-btn" id="shuffle">⤨</button><button class="icon-btn big-control" id="prev">|◀</button><button class="play main-play" id="fullPlay">▶</button><button class="icon-btn big-control" id="next">▶|</button><button class="icon-btn" id="repeat">↻</button></div><div class="full-volume"><span>ГРОМКОСТЬ</span><input id="fullVolumeSlider" type="range" min="0" max="100" value="80" aria-label="Громкость"></div><div class="full-bottom"><button class="lyrics-open" id="openLyrics">▤　Текст песни</button><button class="lyrics-open" id="fullQueue">☷　Очередь</button></div></section>
+<section class="lyrics-screen" id="lyricsScreen">
+  <header class="song-head">
+    <button class="icon-btn" id="closeLyrics" aria-label="Закрыть текст">⌄</button>
+    <div class="art" id="lyricArt"></div>
+    <div class="track-info"><div id="lyricsTrack" class="track-title"></div><div id="lyricsArtist" class="track-sub"></div></div>
+    <button class="tool-btn" id="editLyrics">Мой текст</button>
+  </header>
+  <div id="lyricStatus"></div>
+  <div id="scrollText"><div id="lyricsText"></div></div>
+  <div class="lyric-bottom">
+    <button class="tool-btn" id="resumeFollow" hidden>К текущей строке ↓</button>
+    <div class="lyric-timeline"><span id="lyricTime"></span><input id="lyricSeek" aria-label="Позиция" type="range" min="0" max="1000" value="0"></div>
+    <div class="lyric-controls"><button class="icon-btn" id="lyricPrev" aria-label="Предыдущий">|◀</button><button class="play" id="lyricPlay" aria-label="Пуск или пауза">▶</button><button class="icon-btn" id="lyricNext" aria-label="Следующий">▶|</button></div>
+  </div>
+</section>
+<dialog id="textDialog" class="sheet">
+  <div class="sheet-head"><h2 id="songName"></h2><button class="icon-btn" id="cancelText" aria-label="Закрыть">×</button></div>
+  <p>Вставь текст или добавь LRC с метками времени. Обычный текст будет прокручиваться примерно по длительности трека.</p>
+  <textarea class="field" rows="9" id="ownText" aria-label="Текст песни" placeholder="[00:12.50] Первая строка"></textarea>
+  <input type="file" id="textFile" accept=".lrc,.txt,text/plain" hidden>
+  <div class="sheet-actions"><label class="tool-btn" for="textFile">Открыть файл</label><button class="tool-btn" id="removeText">Сбросить</button><button class="primary-btn" id="saveText">Сохранить</button></div>
+</dialog>
 <div class="modal" id="urlModal"><div class="sheet"><h2>Добавить аудиоссылку</h2><label>Название трека</label><input class="field" id="urlTitle" placeholder="Название"><label>Исполнитель</label><input class="field" id="urlArtist" placeholder="Исполнитель"><label>Прямая ссылка на аудио</label><input class="field" id="audioUrl" type="url" placeholder="https://...mp3"><label>Обложка (необязательно)</label><input class="field" id="coverUrl" type="url" placeholder="https://...jpg"><div class="sheet-actions"><button class="tool-btn" id="cancelUrl">Отмена</button><button class="primary-btn" id="saveUrl">Добавить</button></div></div></div>
 <div class="modal" id="waveModal"><div class="sheet"><div class="sheet-head"><h2>Настроить мою волну</h2><button class="icon-btn" id="closeWave">×</button></div><p class="muted">Выбери жанры и любимых исполнителей.</p><div class="genre-grid" id="genreGrid"><button data-genre="pop">Pop</button><button data-genre="electronic">Electronic</button><button data-genre="hiphop">Hip-Hop</button><button data-genre="rock">Rock</button><button data-genre="indie">Indie</button><button data-genre="ambient">Ambient</button><button data-genre="dance">Dance</button><button data-genre="jazz">Jazz</button></div><label>Любимые исполнители</label><input class="field" id="favoriteArtists" placeholder="Например: The Weeknd, Billie Eilish"><div class="sheet-actions"><button class="tool-btn" id="cancelWave">Отмена</button><button class="primary-btn" id="saveWave">Сохранить</button></div></div></div>
 <div class="modal" id="equalizerModal"><div class="sheet eq-sheet">
@@ -57,6 +82,8 @@
 </div></div><input id="fileInput" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac" multiple hidden><audio id="audio" preload="metadata"></audio>
 <div role="status" id="notice"></div>
 <dialog id="dialog" class="sheet"><h2 id="question"></h2><form id="entry"><input class="field" id="answer" placeholder="Название" maxlength="100"><div id="choices"></div><div class="sheet-actions"><button type="button" class="tool-btn" id="dismiss">Отмена</button><button class="primary-btn" id="accept">Создать</button></div></form></dialog>
-<script src="script.js?v=9"></script>
+<script src="vendor/jsmediatags.min.js"></script>
+<script src="ribbon.js?v=10"></script>
+<script src="script.js?v=10"></script>
 
 </body></html>
